@@ -10,6 +10,7 @@ import { createMotionApi } from './ik.js';
 import { createModel, forwardKinematics } from './fk.js';
 import { PROGRAM_STATES } from './executor.js';
 import { createGripperVisual, GripperController } from './gripper.js';
+import { createTeachingPanel } from './teaching-panel.js';
 
 const stateEl = document.querySelector('#run-state');
 const calibrationMessage = document.querySelector('#calibration-message');
@@ -36,6 +37,7 @@ let gripper = null;
 let workpiece = null;
 let demoPoints = null;
 let sceneRef = null;
+let teachPanel = null;
 const toolPoses = [];
 const userPoints = [];
 
@@ -187,16 +189,16 @@ async function loadScene() {
   };
   render();
 
-  document.querySelector('#record-tool-point').addEventListener('click', () => {
-    toolPoses.push(controller.getTCPMatrix4());
-    calibrationMessage.textContent = `已记录工具点 ${toolPoses.length}/4。`;
-    document.querySelector('#solve-tool-frame').disabled = toolPoses.length < 4;
-  });
-  document.querySelector('#record-user-point').addEventListener('click', () => {
-    const pose = controller.getTCPPose();
-    userPoints.push([pose.p.x, pose.p.y, pose.p.z]);
-    calibrationMessage.textContent = `已记录用户点 ${userPoints.length}/3。`;
-    document.querySelector('#solve-user-frame').disabled = userPoints.length < 3;
+  // ── 成员 2：坐标系校正 + 四坐标点动面板 ──
+  teachPanel = createTeachingPanel({
+    controller,
+    scene,
+    camera,
+    mount: document.querySelector('#teaching-panel-body'),
+    log: (message) => {
+      calibrationMessage.textContent = message;
+      console.log('[teaching-panel]', message);
+    },
   });
 }
 
@@ -238,16 +240,6 @@ resetButton.addEventListener('click', async () => {
   resetWorkpiece();
   programMessage.textContent = '急停已复位，可重新运行程序。';
   updateControls();
-});
-
-document.querySelector('#solve-tool-frame').addEventListener('click', () => {
-  calibrationMessage.textContent = '等待成员 2 接入四点法计算模块。';
-  calibrationApi.solveToolFrame(toolPoses);
-});
-
-document.querySelector('#solve-user-frame').addEventListener('click', () => {
-  calibrationMessage.textContent = '等待成员 2 接入三点法计算模块。';
-  calibrationApi.solveUserFrame(userPoints);
 });
 
 loadScene().catch((error) => {

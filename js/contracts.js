@@ -1,4 +1,5 @@
 import { parseProgram } from './dsl.js';
+import { solveToolFrame, solveUserFrame } from './calibration.js';
 import { createExecutor } from './executor.js';
 
 /**
@@ -25,8 +26,8 @@ export const motionApi = {
  * toolPoints 是四组法兰位姿，userPoints 依次为 O、X+、Y 侧点。
  */
 export const calibrationApi = {
-  solveToolFrame: (toolPoints) => ({ ok: false, toolFrame: null, residual: null, toolPoints }),
-  solveUserFrame: (userPoints) => ({ ok: false, userFrame: null, userPoints }),
+  solveToolFrame,
+  solveUserFrame,
 };
 
 /**
@@ -37,4 +38,5 @@ export const programApi = {
   parseProgram,
   createExecutor,
 };
+
 
