@@ -126,11 +126,13 @@ async function loadScene() {
   const scene = new THREE.Scene();
   sceneRef = scene;
   scene.background = new THREE.Color(0x101722);
-  const camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 1000);
+  const initialWidth = Math.max(mount.clientWidth, 1);
+  const initialHeight = Math.max(mount.clientHeight, 1);
+  const camera = new THREE.PerspectiveCamera(45, initialWidth / initialHeight, 0.1, 1000);
   camera.position.set(16, 12, 16);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(mount.clientWidth, mount.clientHeight);
+  renderer.setSize(initialWidth, initialHeight);
   mount.replaceChildren(renderer.domElement);
 
   scene.add(new THREE.HemisphereLight(0xdbeeff, 0x263142, 2));
@@ -143,9 +145,17 @@ async function loadScene() {
   controls.update();
 
   const controller = new RobotController();
+  const [specResponse, modelResponse] = await Promise.all([
+    fetch('./images/models/joint_map.json'),
+    fetch('./images/models/robot-model.json'),
+  ]);
+  if (!specResponse.ok || !modelResponse.ok) {
+    const failed = !specResponse.ok ? specResponse : modelResponse;
+    throw new Error(`机器人配置加载失败：${failed.url}（HTTP ${failed.status}）`);
+  }
   const [spec, modelJson] = await Promise.all([
-    fetch('./images/models/joint_map.json').then((response) => response.json()),
-    fetch('./images/models/robot-model.json').then((response) => response.json()),
+    specResponse.json(),
+    modelResponse.json(),
   ]);
   const { robot } = await controller.loadRobot('./images/models/robot_articulated.glb', spec);
   scene.add(robot);
@@ -176,10 +186,13 @@ async function loadScene() {
 
   const resize = () => {
     const { clientWidth: width, clientHeight: height } = mount;
+    if (width <= 0 || height <= 0) return;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
   };
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(mount);
   window.addEventListener('resize', resize);
 
   const render = () => {

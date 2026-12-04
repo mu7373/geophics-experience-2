@@ -11,8 +11,12 @@ import { createExecutor } from './executor.js';
 
 /**
  * 运动服务：成员 1 实现。
- * solveIK(targetPose, options) 返回 { ok, joints, iterations, error, singularity }。
- * planMOVJ / planMOVL 返回按时间采样的关节角序列。
+ * solveIK(targetPose, options) 返回 { ok, joints, iterations, error, singularity, message? }。
+ * planMOVJ(startJoints, endJoints, options) 与
+ * planMOVL(startJoints, targetPose, options) 返回
+ * { ok, trajectory, duration }；trajectory 是 { t, joints, pose? } 数组。
+ * 失败时返回 { ok:false, message, failedIndex?, failedTime?, link?, obstacle? }。
+ * options.obstacles 为世界坐标 AABB：[{ id, min:[x,y,z], max:[x,y,z] }]。
  */
 export const motionApi = {
   solveIK: async () => ({ ok: false, message: 'IK 模块尚未接入' }),

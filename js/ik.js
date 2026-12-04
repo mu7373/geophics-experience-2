@@ -310,17 +310,29 @@ export function solveIK(model, targetPose, options = {}) {
   };
 }
 
-export function createMotionApi(model) {
+export function createMotionApi(model, defaults = {}) {
   return {
     solveIK: async (targetPose, options = {}) =>
       solveIK(model, targetPose, options),
+
     planMOVJ: async (startJoints, endJoints, options = {}) =>
-        planMOVJ(model, startJoints, endJoints, options),
+      planMOVJ(model, startJoints, endJoints, {
+        ...defaults,
+        ...options,
+      }),
+
     planMOVL: async (startJoints, targetPose, options = {}) =>
-        planMOVL(model, startJoints, targetPose, (pose, ikOptions) =>
-    solveIK(model, pose, ikOptions),
-    options
-  ),
+      planMOVL(
+        model,
+        startJoints,
+        targetPose,
+        (pose, ikOptions) => solveIK(model, pose, ikOptions),
+        {
+          ...defaults,
+          ...options,
+        }
+      ),
+
     emergencyStop: () => {},
   };
 }

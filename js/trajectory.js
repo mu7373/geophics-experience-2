@@ -1,5 +1,5 @@
 import { forwardKinematics } from './fk.js';
-import { checkCollision } from './collision.js';
+import { checkTrajectoryCollision } from './collision.js';
 
 function normalizeQuat(q) {
   const length = Math.hypot(...q);
